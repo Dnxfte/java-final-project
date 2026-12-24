@@ -50,10 +50,8 @@ public final class XmlGenerator implements FileGenerator {
                 JsonNode value = entry.getValue();
                 if (key.startsWith("@")) {
                     element.setAttribute(XmlNames.encode(element.getOwnerDocument(), key.substring(1)), text(value));
-                } else if ("#text".equals(key)) {
+                } else if ("#text".equals(key) && representsElementText(data)) {
                     element.setTextContent(text(value));
-                } else if (data.has("#text")) {
-                    throw new IOException("Поле #text можна поєднувати лише з атрибутами XML.");
                 } else if (value.isArray() && !value.isEmpty()) {
                     for (JsonNode item : value) {
                         append(element, key, item, depth);
@@ -65,6 +63,13 @@ public final class XmlGenerator implements FileGenerator {
         } else {
             element.setTextContent(text(data));
         }
+    }
+
+    // Only an attributed leaf uses #text as metadata. Otherwise it is an ordinary field.
+    private boolean representsElementText(JsonNode data) {
+        return data.size() > 1 && !data.get("#text").asText("").isEmpty()
+                && data.properties().stream()
+                .allMatch(entry -> entry.getKey().startsWith("@") || entry.getKey().equals("#text"));
     }
 
     private void append(Element parent, String key, JsonNode value, int depth) throws IOException {
