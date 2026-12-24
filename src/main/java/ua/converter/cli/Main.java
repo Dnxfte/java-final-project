@@ -4,6 +4,8 @@ import ua.converter.FileConverter;
 
 import java.io.IOException;
 import java.io.PrintStream;
+import java.nio.charset.CharacterCodingException;
+import java.nio.file.FileSystemException;
 
 public final class Main {
     private static final String USAGE = """
@@ -32,11 +34,17 @@ public final class Main {
             out.println("Створено файл «" + options.output() + "».");
             return 0;
         } catch (IllegalArgumentException e) {
-            err.println("Помилка: " + e.getMessage());
+            err.println("Помилка. " + e.getMessage());
             err.print(USAGE);
             return 2;
+        } catch (CharacterCodingException e) {
+            err.println("Помилка кодування. Збережіть вхідний файл у UTF-8.");
+            return 1;
+        } catch (FileSystemException e) {
+            err.println("Помилка роботи з файлом. Перевірте шляхи та права доступу.");
+            return 1;
         } catch (IOException e) {
-            err.println("Помилка: " + e.getMessage());
+            err.println("Помилка. " + e.getMessage());
             return 1;
         }
     }

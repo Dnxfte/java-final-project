@@ -17,6 +17,6 @@ public enum FileFormat {
                 }
             }
         }
-        throw new IllegalArgumentException("Файл «" + path + "» повинен мати розширення .json, .xml або .csv");
+        throw new IllegalArgumentException("Файл «" + path + "» повинен мати розширення .json, .xml або .csv.");
     }
 }

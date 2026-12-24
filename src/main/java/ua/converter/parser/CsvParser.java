@@ -10,8 +10,8 @@ import com.opencsv.RFC4180Parser;
 import com.opencsv.exceptions.CsvMalformedLineException;
 import com.opencsv.exceptions.CsvValidationException;
 import com.opencsv.validators.LineValidator;
+import ua.converter.utils.TextInput;
 
-import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.Reader;
 import java.util.HashSet;
@@ -27,12 +27,7 @@ public final class CsvParser implements FileParser {
 
     @Override
     public JsonNode parse(Reader input) throws IOException {
-        BufferedReader reader = new BufferedReader(input);
-        reader.mark(1);
-        if (reader.read() != '\uFEFF') {
-            reader.reset();
-        }
-        CSVReader csv = new CSVReaderBuilder(reader)
+        CSVReader csv = new CSVReaderBuilder(TextInput.withoutBom(input))
                 .withCSVParser(new RFC4180Parser())
                 .withLineValidator(new QuoteValidator())
                 .withVerifyReader(false)
@@ -44,7 +39,7 @@ public final class CsvParser implements FileParser {
             String[] fields;
             while ((fields = csv.readNext()) != null) {
                 if (fields.length != columns.length) {
-                    throw new IOException("У рядку %d CSV очікувалося %d стовпців, отримано %d."
+                    throw new IOException("У рядку %d CSV неправильна кількість стовпців. Очікували %d, отримали %d."
                             .formatted(csv.getLinesRead(), columns.length, fields.length));
                 }
                 ObjectNode row = rows.addObject();

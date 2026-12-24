@@ -10,13 +10,13 @@ import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
 import org.xml.sax.helpers.DefaultHandler;
+import ua.converter.utils.TextInput;
 import ua.converter.utils.XmlNames;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import java.io.IOException;
-import java.io.PushbackReader;
 import java.io.Reader;
 
 public final class XmlParser implements FileParser {
@@ -33,7 +33,7 @@ public final class XmlParser implements FileParser {
             factory.setAttribute("jdk.xml.maxElementDepth", "256");
             var builder = factory.newDocumentBuilder();
             builder.setErrorHandler(new DefaultHandler());
-            Element root = builder.parse(source(input)).getDocumentElement();
+            Element root = builder.parse(new InputSource(TextInput.withoutBom(input))).getDocumentElement();
             JsonNode data = readElement(root);
             if ("rows".equals(root.getTagName())) {
                 if (data.isTextual() && data.textValue().isBlank()) {
@@ -47,24 +47,10 @@ public final class XmlParser implements FileParser {
             return data;
         } catch (SAXParseException e) {
             throw new IOException("Некоректний XML, рядок " + e.getLineNumber() + ", стовпець "
-                    + e.getColumnNumber() + ". Перевірте синтаксис і приберіть DOCTYPE.", e);
+                    + e.getColumnNumber() + ". Перевірте синтаксис. DOCTYPE не підтримується.", e);
         } catch (ParserConfigurationException | SAXException e) {
             throw new IOException("Не вдалося прочитати XML.", e);
         }
-    }
-
-    private InputSource source(Reader input) throws IOException {
-        var reader = new PushbackReader(input) {
-            @Override
-            public void close() {
-                // The caller owns the reader.
-            }
-        };
-        int first = reader.read();
-        if (first != -1 && first != '\uFEFF') {
-            reader.unread(first);
-        }
-        return new InputSource(reader);
     }
 
     private JsonNode readElement(Element element) throws IOException {
