@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<people>
+    <person>
+        <id>001</id>
+        <name>Олена</name>
+        <city>Київ</city>
+    </person>
+    <person>
+        <id>002</id>
+        <name>Андрій</name>
+        <city>Львів</city>
+    </person>
+</people>
