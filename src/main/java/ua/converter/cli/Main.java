@@ -1,5 +1,8 @@
 package ua.converter.cli;
 
+import ua.converter.FileConverter;
+
+import java.io.IOException;
 import java.io.PrintStream;
 
 public final class Main {
@@ -25,13 +28,16 @@ public final class Main {
         }
         try {
             CliArguments options = CliArguments.parse(args);
-            out.println("Вхідний файл — " + options.input());
-            out.println("Вихідний файл — " + options.output());
+            new FileConverter().convert(options.input(), options.output(), options.csvMapping());
+            out.println("Створено файл «" + options.output() + "».");
             return 0;
         } catch (IllegalArgumentException e) {
             err.println("Помилка: " + e.getMessage());
             err.print(USAGE);
             return 2;
+        } catch (IOException e) {
+            err.println("Помилка: " + e.getMessage());
+            return 1;
         }
     }
 }
