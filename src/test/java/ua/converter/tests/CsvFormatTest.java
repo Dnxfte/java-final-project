@@ -9,6 +9,7 @@ import ua.converter.generator.CsvGenerator;
 import ua.converter.parser.CsvParser;
 
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.io.StringReader;
 import java.io.StringWriter;
 import java.io.Writer;
@@ -17,9 +18,13 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class CsvFormatTest {
     private final ObjectMapper json = new ObjectMapper();
@@ -76,12 +81,29 @@ class CsvFormatTest {
     }
 
     @Test
+    void leavesCallerWriterOpenAfterSuccessfulGeneration() throws IOException {
+        Writer writer = mock(Writer.class);
+        generator.generate(json.readTree("[{\"id\":1}]"), writer);
+        verify(writer, never()).close();
+    }
+
+    @Test
+    void detectsErrorsReportedByPrintWriter() throws IOException {
+        PrintWriter writer = mock(PrintWriter.class);
+        when(writer.checkError()).thenReturn(true);
+        JsonNode rows = json.readTree("[{\"id\":1}]");
+        assertThrows(IOException.class, () -> generator.generate(rows, writer));
+        verify(writer, never()).close();
+    }
+
+    @Test
     void reportsWriterFailuresCapturedByOpenCsv() throws IOException {
         Writer writer = mock(Writer.class);
         IOException failure = new IOException("Диск заповнений");
-        doThrow(failure).when(writer).write(anyString());
+        doThrow(failure).when(writer).write(anyString(), anyInt(), anyInt());
         JsonNode rows = json.readTree("[{\"id\":1}]");
         IOException thrown = assertThrows(IOException.class, () -> generator.generate(rows, writer));
         assertSame(failure, thrown.getCause());
+        verify(writer, never()).close();
     }
 }

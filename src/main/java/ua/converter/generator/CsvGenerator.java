@@ -3,7 +3,9 @@ package ua.converter.generator;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.opencsv.CSVWriter;
 
+import java.io.FilterWriter;
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.io.Writer;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -25,19 +27,29 @@ public final class CsvGenerator implements FileGenerator {
             throw new IOException("Для CSV потрібні стовпці з непорожніми назвами.");
         }
 
-        CSVWriter csv = new CSVWriter(output);
         String[] columns = names.toArray(String[]::new);
-        csv.writeNext(columns, false);
-        for (JsonNode row : data) {
-            String[] fields = new String[columns.length];
-            for (int i = 0; i < columns.length; i++) {
-                JsonNode value = row.path(columns[i]);
-                fields[i] = value.isContainerNode() ? value.toString() : value.asText("");
+        try (CSVWriter csv = new CSVWriter(nonClosingWriter(output))) {
+            csv.writeNext(columns, false);
+            for (JsonNode row : data) {
+                String[] fields = new String[columns.length];
+                for (int i = 0; i < columns.length; i++) {
+                    JsonNode value = row.path(columns[i]);
+                    fields[i] = value.isContainerNode() ? value.toString() : value.asText("");
+                }
+                csv.writeNext(fields, false);
             }
-            csv.writeNext(fields, false);
+            if (csv.checkError() || (output instanceof PrintWriter writer && writer.checkError())) {
+                throw new IOException("Не вдалося записати CSV-файл.", csv.getException());
+            }
         }
-        if (csv.checkError()) {
-            throw new IOException("Не вдалося записати CSV-файл.", csv.getException());
-        }
+    }
+
+    private static Writer nonClosingWriter(Writer output) {
+        return new FilterWriter(output) {
+            @Override
+            public void close() {
+                // CSVWriter flushes before closing. The caller owns the underlying writer.
+            }
+        };
     }
 }

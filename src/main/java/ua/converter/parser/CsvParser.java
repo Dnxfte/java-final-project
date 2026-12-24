@@ -32,7 +32,7 @@ public final class CsvParser implements FileParser {
                 .withLineValidator(new QuoteValidator())
                 .withVerifyReader(false)
                 .build();
-        try {
+        try (csv) {
             String[] columns = mapping.isEmpty() ? csv.readNext() : mapping.toArray(String[]::new);
             validateColumns(columns);
             ArrayNode rows = JsonNodeFactory.instance.arrayNode();
